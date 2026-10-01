@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AgriColors, Radius, Typography } from '../theme';
 
 interface Props {
@@ -7,9 +7,10 @@ interface Props {
   onPress: () => void;
   loading?: boolean;
   variant?: 'solid' | 'outline';
+  icon?: React.ReactNode;
 }
 
-export default function PrimaryButton({ label, onPress, loading = false, variant = 'solid' }: Props) {
+export default function PrimaryButton({ label, onPress, loading = false, variant = 'solid', icon }: Props) {
   const isOutline = variant === 'outline';
   return (
     <TouchableOpacity
@@ -21,9 +22,12 @@ export default function PrimaryButton({ label, onPress, loading = false, variant
       {loading ? (
         <ActivityIndicator color={isOutline ? AgriColors.primaryGreen : '#fff'} />
       ) : (
-        <Text style={[styles.label, isOutline ? styles.outlineLabel : styles.solidLabel]}>
-          {label}
-        </Text>
+        <View style={styles.contentRow}>
+          {icon && <View style={styles.iconSlot}>{icon}</View>}
+          <Text style={[styles.label, isOutline ? styles.outlineLabel : styles.solidLabel]}>
+            {label}
+          </Text>
+        </View>
       )}
     </TouchableOpacity>
   );
@@ -31,10 +35,11 @@ export default function PrimaryButton({ label, onPress, loading = false, variant
 
 const styles = StyleSheet.create({
   btn: {
-    borderRadius: Radius.md,
-    paddingVertical: 17,
+    borderRadius: 12,
+    paddingVertical: 16,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 8,
   },
   solid: {
     backgroundColor: AgriColors.primaryGreen,
@@ -43,6 +48,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     borderWidth: 2,
     borderColor: AgriColors.primaryGreen,
+  },
+  contentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconSlot: {
+    marginRight: 8,
   },
   label: {
     ...Typography.bodyLg,
@@ -57,3 +70,4 @@ const styles = StyleSheet.create({
     color: AgriColors.primaryGreen,
   },
 });
+

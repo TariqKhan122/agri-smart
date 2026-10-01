@@ -96,7 +96,7 @@ export default function IrrigationScreen() {
   return (
     <LandscapeBackground>
       <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
-        <SectionHeader title="Irrigation Plan" backgroundColor={AgriColors.accentBlue} />
+        <SectionHeader title="Irrigation Plan" />
         <ScrollView contentContainerStyle={styles.scroll}>
 
           {/* Status badge */}

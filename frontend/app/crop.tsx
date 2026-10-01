@@ -4,10 +4,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LandscapeBackground from '../src/components/LandscapeBackground';
 import SectionHeader from '../src/components/SectionHeader';
+import LoadingCard from '../src/components/LoadingCard';
 import { AgriColors, Radius, Shadow, Spacing, Typography } from '../src/theme';
 import BACKEND_URL from '../src/config';
 import { saveCropRecord } from './database';
@@ -120,12 +121,9 @@ export default function CropRecommendationScreen() {
   return (
     <LandscapeBackground>
       <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
-        <SectionHeader title="Crop Recommendation" backgroundColor={AgriColors.agriOrange} />
+        <SectionHeader title="Crop Recommendation" />
         {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color={AgriColors.agriOrange} />
-            <Text style={styles.loadingText}>Analysing soil & weather data...</Text>
-          </View>
+          <LoadingCard message="Analyzing soil and weather data..." />
         ) : error ? (
           <View style={styles.center}>
             <Ionicons name="alert-circle-outline" size={52} color="#ccc" />

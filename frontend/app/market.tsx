@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LandscapeBackground from '../src/components/LandscapeBackground';
 import SectionHeader from '../src/components/SectionHeader';
+import LoadingCard from '../src/components/LoadingCard';
 import { fetchMarketAdvice, MarketAdvice } from '../src/services/api';
 import { AgriColors, Radius, Shadow, Spacing, Typography } from '../src/theme';
 import { lastRecommendedCrop } from './store';
@@ -30,11 +31,9 @@ export default function MarketScreen() {
   return (
     <LandscapeBackground>
       <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
-        <SectionHeader title="Market Insight" backgroundColor={AgriColors.agriOrange} />
+        <SectionHeader title="Market Insight" />
         {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color={AgriColors.agriOrange} />
-          </View>
+          <LoadingCard message="Loading market prices..." />
         ) : advice ? (
           <ScrollView contentContainerStyle={styles.scroll}>
             <View style={styles.card}>

@@ -4,10 +4,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LandscapeBackground from '../src/components/LandscapeBackground';
 import SectionHeader from '../src/components/SectionHeader';
+import LoadingCard from '../src/components/LoadingCard';
 import { AgriColors, Radius, Shadow, Spacing, Typography } from '../src/theme';
 import BACKEND_URL from '../src/config';
 import { setCachedLocation } from './store';
@@ -84,12 +85,9 @@ export default function WeatherScreen() {
   return (
     <LandscapeBackground>
       <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
-        <SectionHeader title="Weather Conditions" backgroundColor={AgriColors.accentBlue} />
+        <SectionHeader title="Weather Conditions" />
         {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color={AgriColors.accentBlue} />
-            <Text style={styles.loadingText}>Detecting your location...</Text>
-          </View>
+          <LoadingCard message="Fetching latest weather..." />
         ) : error ? (
           <View style={styles.center}>
             <Ionicons name="cloud-offline-outline" size={52} color="#ccc" />

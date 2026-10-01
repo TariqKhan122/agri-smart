@@ -4,7 +4,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AgriLogo from '../src/components/AgriLogo';
 import InputField from '../src/components/InputField';
@@ -38,7 +38,7 @@ export default function SignUpScreen() {
     const result = await signUp({ name, email: email.trim(), phone, password });
     setLoading(false);
     if (result.success) {
-      Alert.alert('✅ Account Created', 'Welcome to Agri-Smart!', [
+      Alert.alert('✅ Account Created', 'Welcome to Agri Smart!', [
         { text: 'Continue', onPress: () => router.replace('/dashboard') },
       ]);
     } else {
@@ -49,58 +49,63 @@ export default function SignUpScreen() {
   return (
     <LandscapeBackground>
       <SafeAreaView style={styles.safeArea}>
-        <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.logoSection}>
-            <View style={styles.logoCard}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <View style={styles.logoSection}>
               <AgriLogo />
             </View>
-          </View>
-          <Text style={styles.title}>Create Account</Text>
-          <View style={styles.card}>
-            <InputField
-              label="Full Name"
-              icon={<Ionicons name="person-outline" size={20} color="#888" />}
-              value={name}
-              onChangeText={setName}
-            />
-            <InputField
-              label="Email"
-              icon={<Ionicons name="mail-outline" size={20} color="#888" />}
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-            />
-            <InputField
-              label="Phone (optional)"
-              icon={<Ionicons name="call-outline" size={20} color="#888" />}
-              value={phone}
-              onChangeText={setPhone}
-              keyboardType="phone-pad"
-            />
-            <InputField
-              label="Password"
-              icon={<Ionicons name="lock-closed-outline" size={20} color="#888" />}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-            />
-            <InputField
-              label="Confirm Password"
-              icon={<Ionicons name="lock-closed-outline" size={20} color="#888" />}
-              value={confirm}
-              onChangeText={setConfirm}
-              secureTextEntry
-            />
-            <PrimaryButton label={loading ? 'Creating Account...' : 'Sign Up'} onPress={handleSignUp} />
-            <View style={styles.loginWrap}>
-              <TouchableOpacity onPress={() => router.back()}>
-                <Text style={styles.loginText}>Already have an account? Login</Text>
-              </TouchableOpacity>
+            <Text style={styles.title}>Create Account</Text>
+            <View style={styles.card}>
+              <InputField
+                label="Full Name"
+                icon={<Ionicons name="person-outline" size={20} color="#888" />}
+                value={name}
+                onChangeText={setName}
+                placeholder="Enter your full name"
+              />
+              <InputField
+                label="Email"
+                icon={<Ionicons name="mail-outline" size={20} color="#888" />}
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                placeholder="Enter your email"
+              />
+              <InputField
+                label="Phone (optional)"
+                icon={<Ionicons name="call-outline" size={20} color="#888" />}
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+                placeholder="Enter your phone number"
+              />
+              <InputField
+                label="Password"
+                icon={<Ionicons name="lock-closed-outline" size={20} color="#888" />}
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                placeholder="Enter your password"
+              />
+              <InputField
+                label="Confirm Password"
+                icon={<Ionicons name="lock-closed-outline" size={20} color="#888" />}
+                value={confirm}
+                onChangeText={setConfirm}
+                secureTextEntry
+                placeholder="Confirm your password"
+              />
+              <PrimaryButton label={loading ? 'Creating Account...' : 'Sign Up'} onPress={handleSignUp} loading={loading} />
+              <View style={styles.loginWrap}>
+                <TouchableOpacity onPress={() => router.back()}>
+                  <Text style={styles.loginText}>Already have an account? Login</Text>
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
-          <View style={{ height: 40 }} />
-        </ScrollView>
+            <View style={{ height: 60 }} />
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </LandscapeBackground>
   );
@@ -108,11 +113,10 @@ export default function SignUpScreen() {
 
 const styles = StyleSheet.create({
   safeArea:   { flex: 1 },
-  scroll:     { padding: Spacing.lg },
-  logoSection:{ alignItems: 'center', marginBottom: Spacing.md },
-  logoCard:   { backgroundColor: 'rgba(255,255,255,0.55)', borderRadius: Radius.lg, paddingVertical: Spacing.lg, paddingHorizontal: Spacing.xl, ...Shadow.card },
-  title:      { ...Typography.headingMd, color: '#fff', textAlign: 'center', marginBottom: Spacing.md, fontWeight: '700' },
-  card:       { backgroundColor: '#fff', borderRadius: Radius.lg, padding: Spacing.lg, ...Shadow.float },
-  loginWrap:  { alignItems: 'center', marginTop: Spacing.md },
+  scroll:     { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xl },
+  logoSection:{ alignItems: 'center', marginTop: Spacing.md, marginBottom: Spacing.xs },
+  title:      { ...Typography.headingMd, color: '#1B5E20', textAlign: 'center', marginBottom: Spacing.md, fontWeight: '700' },
+  card:       { backgroundColor: '#fff', borderRadius: 24, padding: 24, ...Shadow.card, elevation: 6 },
+  loginWrap:  { alignItems: 'center', marginTop: Spacing.xl },
   loginText:  { color: AgriColors.primaryGreen, ...Typography.bodySm, fontWeight: '600' },
 });

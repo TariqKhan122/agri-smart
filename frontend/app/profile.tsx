@@ -59,7 +59,7 @@ export default function ProfileScreen() {
   return (
     <LandscapeBackground>
       <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
-        <SectionHeader title="" backgroundColor={AgriColors.earthyBrown} />
+        <SectionHeader title="Profile" />
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.card}>
             <LinearGradient

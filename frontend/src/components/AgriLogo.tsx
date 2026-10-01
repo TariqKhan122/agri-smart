@@ -1,17 +1,20 @@
-import { MaterialIcons } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { AgriColors, Radius, Shadow } from '../theme';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { Radius } from '../theme';
 
 export default function AgriLogo() {
   return (
     <View style={styles.wrapper}>
-      <View style={styles.logoBox}>
-        <MaterialIcons name="eco" size={40} color={AgriColors.primaryGreen} />
-      </View>
-      <View style={styles.textRow}>
-        <Text style={[styles.brandText, { color: AgriColors.primaryGreen }]}>Agri</Text>
-        <Text style={[styles.brandText, { color: AgriColors.agriOrange }]}>Smart</Text>
+      <Image
+        source={require('../../assets/icon.png')}
+        style={styles.logoIcon}
+      />
+      <View style={styles.textContainer}>
+        <View style={styles.textRow}>
+          <Text style={styles.brandAgri}>Agri</Text>
+          <Text style={styles.brandSmart}> Smart</Text>
+        </View>
+        <Text style={styles.tagline}>Smart farming assistant</Text>
       </View>
     </View>
   );
@@ -19,26 +22,39 @@ export default function AgriLogo() {
 
 const styles = StyleSheet.create({
   wrapper: {
-    alignItems: 'center',
-  },
-  logoBox: {
-    width: 92,
-    height: 92,
-    backgroundColor: '#fff',
-    borderRadius: Radius.lg,
-    borderWidth: 2,
-    borderColor: 'rgba(57,181,74,0.2)',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    ...Shadow.float,
+  },
+  logoIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: Radius.md,
+  },
+  textContainer: {
+    marginLeft: 12,
   },
   textRow: {
     flexDirection: 'row',
-    marginTop: 16,
+    alignItems: 'center',
   },
-  brandText: {
-    fontSize: 26,
+  brandAgri: {
+    fontSize: 24,
     fontWeight: '700',
+    color: '#1B5E20', // readable dark green
     letterSpacing: -0.5,
+  },
+  brandSmart: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#1F2933', // dark gray
+    letterSpacing: -0.5,
+  },
+  tagline: {
+    fontSize: 11,
+    color: '#6E7680', // textSecondary
+    fontWeight: '500',
+    marginTop: 2,
+    letterSpacing: 0.2,
   },
 });

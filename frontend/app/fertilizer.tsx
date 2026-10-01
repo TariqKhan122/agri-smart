@@ -2,17 +2,18 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
-  ActivityIndicator,
+  KeyboardAvoidingView, Platform,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import LandscapeBackground from '../src/components/LandscapeBackground';
 import SectionHeader from '../src/components/SectionHeader';
+import InputField from '../src/components/InputField';
+import PrimaryButton from '../src/components/PrimaryButton';
 import {
   fetchFertilizerOptions,
   FertilizerInput,
@@ -21,6 +22,7 @@ import {
 } from '../src/services/api';
 import { AgriColors, Radius, Shadow, Spacing, Typography } from '../src/theme';
 import { lastRecommendedCrop, savedSoilData, setLastFertilizerRecommendation } from './store';
+import { validateNumericField, VALIDATION_LIMITS } from '../src/utils/validation';
 
 type FormState = Record<keyof FertilizerInput, string>;
 
@@ -46,30 +48,49 @@ const DEFAULT_FORM: FormState = {
   Region: 'Central',
 };
 
-const NUMERIC_FIELDS: { key: keyof FertilizerInput; label: string }[] = [
-  { key: 'Soil_pH', label: 'Soil pH' },
-  { key: 'Soil_Moisture', label: 'Soil moisture (%)' },
-  { key: 'Organic_Carbon', label: 'Organic carbon' },
-  { key: 'Electrical_Conductivity', label: 'Electrical conductivity' },
-  { key: 'Nitrogen_Level', label: 'Nitrogen level' },
-  { key: 'Phosphorus_Level', label: 'Phosphorus level' },
-  { key: 'Potassium_Level', label: 'Potassium level' },
-  { key: 'Temperature', label: 'Temperature' },
-  { key: 'Humidity', label: 'Humidity' },
-  { key: 'Rainfall', label: 'Rainfall' },
-  { key: 'Fertilizer_Used_Last_Season', label: 'Fertilizer used last season' },
-  { key: 'Yield_Last_Season', label: 'Yield last season' },
+const SOIL_NUMERIC: { key: keyof FertilizerInput; label: string; unit: string; placeholder: string }[] = [
+  { key: 'Soil_pH', label: 'Soil pH', unit: 'pH', placeholder: '0.0 – 14.0' },
+  { key: 'Soil_Moisture', label: 'Soil moisture', unit: '%', placeholder: '0 – 100' },
+  { key: 'Organic_Carbon', label: 'Organic carbon', unit: '%', placeholder: '0.0 – 10.0' },
+  { key: 'Electrical_Conductivity', label: 'Electrical conductivity', unit: 'dS/m', placeholder: '0.0 – 20.0' },
+  { key: 'Nitrogen_Level', label: 'Nitrogen level', unit: 'kg/ha', placeholder: '0 – 1000' },
+  { key: 'Phosphorus_Level', label: 'Phosphorus level', unit: 'kg/ha', placeholder: '0 – 1000' },
+  { key: 'Potassium_Level', label: 'Potassium level', unit: 'kg/ha', placeholder: '0 – 1000' },
+];
+const SOIL_CATEGORY: { key: keyof FertilizerInput; label: string }[] = [
+  { key: 'Soil_Type', label: 'Soil type' },
 ];
 
-const CATEGORY_FIELDS: { key: keyof FertilizerInput; label: string }[] = [
-  { key: 'Soil_Type', label: 'Soil type' },
+const WEATHER_NUMERIC: { key: keyof FertilizerInput; label: string; unit: string; placeholder: string }[] = [
+  { key: 'Temperature', label: 'Temperature', unit: '°C', placeholder: '-10 – 60' },
+  { key: 'Humidity', label: 'Humidity', unit: '%', placeholder: '0 – 100' },
+  { key: 'Rainfall', label: 'Rainfall', unit: 'mm', placeholder: '0 – 1000' },
+];
+const WEATHER_CATEGORY: { key: keyof FertilizerInput; label: string }[] = [
+  { key: 'Region', label: 'Region' },
+  { key: 'Season', label: 'Season' },
+];
+
+const CROP_NUMERIC: { key: keyof FertilizerInput; label: string; unit: string; placeholder: string }[] = [
+  { key: 'Fertilizer_Used_Last_Season', label: 'Fertilizer used last season', unit: 'kg/ha', placeholder: '0 – 1000' },
+  { key: 'Yield_Last_Season', label: 'Yield last season', unit: 'tons/acre', placeholder: '0 – 100' },
+];
+const CROP_CATEGORY: { key: keyof FertilizerInput; label: string }[] = [
   { key: 'Crop_Type', label: 'Crop name' },
   { key: 'Crop_Growth_Stage', label: 'Growth stage' },
-  { key: 'Season', label: 'Season' },
   { key: 'Irrigation_Type', label: 'Irrigation type' },
   { key: 'Previous_Crop', label: 'Previous crop' },
-  { key: 'Region', label: 'Region' },
 ];
+
+const FALLBACK_OPTIONS: Record<string, string[]> = {
+  Soil_Type: ['Clay', 'Loamy', 'Sandy', 'Silt'],
+  Crop_Type: ['Cotton', 'Maize', 'Potato', 'Rice', 'Sugarcane', 'Tomato', 'Wheat'],
+  Crop_Growth_Stage: ['Flowering', 'Harvest', 'Sowing', 'Vegetative'],
+  Season: ['Kharif', 'Rabi', 'Zaid'],
+  Irrigation_Type: ['Canal', 'Drip', 'Rainfed', 'Sprinkler'],
+  Previous_Crop: ['Cotton', 'Maize', 'Potato', 'Rice', 'Sugarcane', 'Tomato', 'Wheat'],
+  Region: ['Central', 'East', 'North', 'South', 'West'],
+};
 
 function toTitleCase(value: string | null) {
   if (!value) return null;
@@ -82,6 +103,7 @@ export default function FertilizerScreen() {
   const [prediction, setPrediction] = useState<FertilizerPrediction | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   useFocusEffect(useCallback(() => {
     const soil = savedSoilData;
@@ -115,18 +137,51 @@ export default function FertilizerScreen() {
 
   function updateField(key: keyof FertilizerInput, value: string) {
     setForm(current => ({ ...current, [key]: value }));
+
+    // Real-time inline validation for numeric fields
+    const ALL_NUMERIC = [...SOIL_NUMERIC, ...WEATHER_NUMERIC, ...CROP_NUMERIC];
+    const numericField = ALL_NUMERIC.find(f => f.key === key);
+    if (numericField) {
+      const spec = VALIDATION_LIMITS[key as keyof typeof VALIDATION_LIMITS];
+      if (spec) {
+        const errMsg = validateNumericField(value, spec.label, spec.min, spec.max);
+        setErrors(prev => ({
+          ...prev,
+          [key]: errMsg || '',
+        }));
+      }
+    }
   }
 
   function buildPayload(): FertilizerInput {
     const payload: any = {};
-    for (const field of NUMERIC_FIELDS) {
-      const value = Number(form[field.key]);
-      if (!Number.isFinite(value)) {
-        throw new Error(`${field.label} must be a number.`);
+    const ALL_NUMERIC = [...SOIL_NUMERIC, ...WEATHER_NUMERIC, ...CROP_NUMERIC];
+    const ALL_CATEGORY = [...SOIL_CATEGORY, ...WEATHER_CATEGORY, ...CROP_CATEGORY];
+    
+    let hasError = false;
+    let newErrors: Record<string, string> = {};
+
+    for (const field of ALL_NUMERIC) {
+      const valueStr = form[field.key];
+      const spec = VALIDATION_LIMITS[field.key as keyof typeof VALIDATION_LIMITS];
+      if (spec) {
+        const errMsg = validateNumericField(valueStr, spec.label, spec.min, spec.max);
+        if (errMsg) {
+          newErrors[field.key] = errMsg;
+          hasError = true;
+        } else {
+          payload[field.key] = Number(valueStr.trim());
+        }
       }
-      payload[field.key] = value;
     }
-    for (const field of CATEGORY_FIELDS) {
+    
+    if (hasError) {
+      setErrors(newErrors);
+      throw new Error('Please fix the errors in the form.');
+    }
+
+    setErrors({});
+    for (const field of ALL_CATEGORY) {
       payload[field.key] = form[field.key].trim();
     }
     return payload as FertilizerInput;
@@ -150,68 +205,171 @@ export default function FertilizerScreen() {
   return (
     <LandscapeBackground>
       <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
-        <SectionHeader title="Fertilizer Recommendation" backgroundColor={AgriColors.primaryGreen} />
-        <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.card}>
-            <View style={styles.headerRow}>
-              <MaterialIcons name="science" size={24} color={AgriColors.primaryGreen} />
-              <Text style={styles.title}>Field Inputs</Text>
-            </View>
-
-            {NUMERIC_FIELDS.map(field => (
-              <View key={field.key} style={styles.inputGroup}>
-                <Text style={styles.label}>{field.label}</Text>
-                <TextInput
+        <SectionHeader title="Fertilizer Recommendation" />
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+        >
+          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            
+            {/* Soil Parameters Section */}
+            <View style={styles.card}>
+              <View style={styles.headerRow}>
+                <MaterialIcons name="landscape" size={22} color={AgriColors.primaryGreen} />
+                <Text style={styles.title}>Soil Parameters</Text>
+              </View>
+              <View style={styles.divider} />
+              
+              {SOIL_NUMERIC.map(field => (
+                <InputField
+                  key={field.key}
+                  label={field.label}
                   value={form[field.key]}
                   onChangeText={value => updateField(field.key, value)}
-                  keyboardType="decimal-pad"
-                  style={styles.input}
+                  keyboardType="numeric"
+                  unit={field.unit}
+                  placeholder={field.placeholder}
+                  error={errors[field.key]}
                 />
-              </View>
-            ))}
+              ))}
+              
+              {SOIL_CATEGORY.map(field => {
+                const fieldOptions = options[field.key] || FALLBACK_OPTIONS[field.key] || [form[field.key]];
+                return (
+                  <View key={field.key} style={styles.inputGroup}>
+                    <Text style={styles.chipSectionLabel}>{field.label}</Text>
+                    <View style={styles.chipRow}>
+                      {fieldOptions.map(value => (
+                        <TouchableOpacity
+                          key={value}
+                          style={[styles.chip, form[field.key] === value && styles.chipActive]}
+                          onPress={() => updateField(field.key, value)}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={[styles.chipText, form[field.key] === value && styles.chipTextActive]}>{value}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
 
-            {CATEGORY_FIELDS.map(field => (
-              <View key={field.key} style={styles.inputGroup}>
-                <Text style={styles.label}>{field.label}</Text>
-                <View style={styles.chipRow}>
-                  {(options[field.key] || [form[field.key]]).map(value => (
-                    <TouchableOpacity
-                      key={value}
-                      style={[styles.chip, form[field.key] === value && styles.chipActive]}
-                      onPress={() => updateField(field.key, value)}
-                    >
-                      <Text style={[styles.chipText, form[field.key] === value && styles.chipTextActive]}>
-                        {value}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-            ))}
-
-            <TouchableOpacity style={styles.button} onPress={submit} disabled={loading}>
-              {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Predict Fertilizer</Text>}
-            </TouchableOpacity>
-          </View>
-
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-
-          {prediction ? (
+            {/* Environmental Factors Section */}
             <View style={styles.card}>
-              <Text style={styles.resultLabel}>Recommended Fertilizer</Text>
-              <Text style={styles.result}>{prediction.recommended_fertilizer}</Text>
-              <Text style={styles.confidence}>{prediction.confidence_pct}% confidence</Text>
+              <View style={styles.headerRow}>
+                <MaterialIcons name="cloud" size={22} color={AgriColors.accentBlue} />
+                <Text style={styles.title}>Environmental Factors</Text>
+              </View>
+              <View style={styles.divider} />
+              
+              {WEATHER_NUMERIC.map(field => (
+                <InputField
+                  key={field.key}
+                  label={field.label}
+                  value={form[field.key]}
+                  onChangeText={value => updateField(field.key, value)}
+                  keyboardType="numeric"
+                  unit={field.unit}
+                  placeholder={field.placeholder}
+                  error={errors[field.key]}
+                />
+              ))}
+              
+              {WEATHER_CATEGORY.map(field => {
+                const fieldOptions = options[field.key] || FALLBACK_OPTIONS[field.key] || [form[field.key]];
+                return (
+                  <View key={field.key} style={styles.inputGroup}>
+                    <Text style={styles.chipSectionLabel}>{field.label}</Text>
+                    <View style={styles.chipRow}>
+                      {fieldOptions.map(value => (
+                        <TouchableOpacity
+                          key={value}
+                          style={[styles.chip, form[field.key] === value && styles.chipActive]}
+                          onPress={() => updateField(field.key, value)}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={[styles.chipText, form[field.key] === value && styles.chipTextActive]}>{value}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
 
-              <Text style={styles.sectionTitle}>Top Choices</Text>
-              {prediction.top3.map(item => (
-                <View key={item.fertilizer} style={styles.optionRow}>
-                  <Text style={styles.optionName}>{item.fertilizer}</Text>
-                  <Text style={styles.optionScore}>{item.confidence_pct}%</Text>
-                </View>
+            {/* Crop & History Section */}
+            <View style={styles.card}>
+              <View style={styles.headerRow}>
+                <MaterialIcons name="eco" size={22} color={AgriColors.agriOrange} />
+                <Text style={styles.title}>Crop & History</Text>
+              </View>
+              <View style={styles.divider} />
+              
+              {CROP_CATEGORY.map(field => {
+                const fieldOptions = options[field.key] || FALLBACK_OPTIONS[field.key] || [form[field.key]];
+                return (
+                  <View key={field.key} style={styles.inputGroup}>
+                    <Text style={styles.chipSectionLabel}>{field.label}</Text>
+                    <View style={styles.chipRow}>
+                      {fieldOptions.map(value => (
+                        <TouchableOpacity
+                          key={value}
+                          style={[styles.chip, form[field.key] === value && styles.chipActive]}
+                          onPress={() => updateField(field.key, value)}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={[styles.chipText, form[field.key] === value && styles.chipTextActive]}>{value}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+                );
+              })}
+              
+              {CROP_NUMERIC.map(field => (
+                <InputField
+                  key={field.key}
+                  label={field.label}
+                  value={form[field.key]}
+                  onChangeText={value => updateField(field.key, value)}
+                  keyboardType="numeric"
+                  unit={field.unit}
+                  placeholder={field.placeholder}
+                  error={errors[field.key]}
+                />
               ))}
             </View>
-          ) : null}
-        </ScrollView>
+
+            <View style={styles.buttonWrapper}>
+              <PrimaryButton
+                label="Predict Fertilizer"
+                onPress={submit}
+                loading={loading}
+                icon={<MaterialIcons name="science" size={20} color="#fff" />}
+              />
+            </View>
+
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+
+            {prediction ? (
+              <View style={styles.resultCard}>
+                <Text style={styles.resultLabel}>Recommended Fertilizer</Text>
+                <Text style={styles.result}>{prediction.recommended_fertilizer}</Text>
+                <Text style={styles.confidence}>{prediction.confidence_pct}% confidence</Text>
+
+                <Text style={styles.optionTitle}>Top Alternate Choices</Text>
+                {prediction.top3.map(item => (
+                  <View key={item.fertilizer} style={styles.optionRow}>
+                    <Text style={styles.optionName}>{item.fertilizer}</Text>
+                    <Text style={styles.optionScore}>{item.confidence_pct}%</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </LandscapeBackground>
   );
@@ -219,7 +377,7 @@ export default function FertilizerScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  scroll: { padding: Spacing.md, paddingBottom: Spacing.xl },
+  scroll: { padding: Spacing.md, paddingBottom: 60 },
   card: {
     backgroundColor: '#fff',
     borderRadius: Radius.lg,
@@ -227,56 +385,64 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
     ...Shadow.float,
   },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
-  title: { ...Typography.headingMd, color: AgriColors.textPrimary, flex: 1 },
-  inputGroup: { marginBottom: 12 },
-  label: { ...Typography.label, color: AgriColors.textSecondary, marginBottom: 6 },
-  input: {
-    borderWidth: 1,
-    borderColor: '#D8E2D7',
-    borderRadius: Radius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    color: AgriColors.textPrimary,
-    backgroundColor: '#FAFCFA',
-  },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  title: { ...Typography.headingMd, color: AgriColors.textPrimary, flex: 1, fontWeight: '700' },
+  divider: { height: 1, backgroundColor: '#EDF2F7', marginVertical: 12 },
+  inputGroup: { marginBottom: 14 },
+  chipSectionLabel: { ...Typography.label, color: '#555', marginBottom: 6 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   chip: {
-    borderWidth: 1,
-    borderColor: '#D8E2D7',
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
     borderRadius: Radius.full,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 8,
-    backgroundColor: '#FAFCFA',
+    backgroundColor: '#F8FAFC',
+    marginBottom: 4,
   },
-  chipActive: { backgroundColor: AgriColors.primaryGreen, borderColor: AgriColors.primaryGreen },
-  chipText: { color: AgriColors.textPrimary, fontSize: 12, fontWeight: '600' },
-  chipTextActive: { color: '#fff' },
-  button: {
-    marginTop: 8,
+  chipActive: {
     backgroundColor: AgriColors.primaryGreen,
-    borderRadius: Radius.md,
-    paddingVertical: 14,
-    alignItems: 'center',
+    borderColor: AgriColors.primaryGreen,
+    ...Shadow.card,
   },
-  buttonText: { color: '#fff', fontWeight: '800', fontSize: 15 },
-  error: { color: '#E53935', textAlign: 'center', marginBottom: Spacing.md },
-  resultLabel: { ...Typography.label, color: AgriColors.textSecondary, textAlign: 'center' },
+  chipText: {
+    color: AgriColors.textSecondary,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  chipTextActive: {
+    color: '#fff',
+    fontWeight: '700',
+  },
+  buttonWrapper: { marginTop: Spacing.sm, marginBottom: Spacing.md },
+  error: { color: '#E53935', textAlign: 'center', marginBottom: Spacing.md, fontWeight: '600' },
+  
+  resultCard: {
+    backgroundColor: '#fff',
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    marginBottom: Spacing.md,
+    borderLeftWidth: 4,
+    borderLeftColor: AgriColors.primaryGreen,
+    ...Shadow.float,
+  },
+  resultLabel: { ...Typography.label, color: AgriColors.textSecondary, textAlign: 'center', fontWeight: '700' },
   result: {
     ...Typography.displayLarge,
     color: AgriColors.primaryGreen,
     textAlign: 'center',
-    marginTop: 4,
+    marginTop: 6,
+    fontWeight: '800',
   },
-  confidence: { textAlign: 'center', color: AgriColors.textSecondary, marginTop: 4 },
-  sectionTitle: { ...Typography.headingSm, color: AgriColors.textPrimary, marginTop: 18, marginBottom: 8 },
+  confidence: { textAlign: 'center', color: AgriColors.textSecondary, marginTop: 4, fontSize: 13, fontWeight: '500' },
+  optionTitle: { ...Typography.headingSm, color: AgriColors.textPrimary, marginTop: 18, marginBottom: 8, fontWeight: '700' },
   optionRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     borderTopWidth: 1,
     borderTopColor: '#EEF2EE',
-    paddingVertical: 10,
+    paddingVertical: 12,
   },
-  optionName: { color: AgriColors.textPrimary, fontWeight: '700' },
-  optionScore: { color: AgriColors.primaryGreen, fontWeight: '800' },
+  optionName: { color: AgriColors.textPrimary, fontWeight: '600' },
+  optionScore: { color: AgriColors.primaryGreen, fontWeight: '700' },
 });

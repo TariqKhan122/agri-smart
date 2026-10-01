@@ -9,7 +9,7 @@ interface Props {
 export default function LandscapeBackground({ children }: Props) {
   return (
     <LinearGradient
-      colors={['#F0FAF0', '#E4F4E8', '#C8E6C9', '#A5D6A7']}
+      colors={['#F6F8F3', '#F6F8F3']}
       start={{ x: 0, y: 0 }}
       end={{ x: 0, y: 1 }}
       style={styles.container}
